@@ -208,6 +208,7 @@ window.setColor = (color, what=primary)=>{
 };
 let boxPicker = new iro.ColorPicker("#colorpicker", {
   width: 200,
+  display: 'flex',
   layoutDirection: window.matchMedia('(max-width: 700px)').matches?'vertical':'horizontal',
   color: '#ffffff',
   borderWidth: 0,
@@ -229,7 +230,11 @@ let boxPicker = new iro.ColorPicker("#colorpicker", {
   ]
 });
 setTimeout(()=>{
-  document.getElementById('colorpicker').insertAdjacentHTML('beforeend', '<input id="hexcolor" value="#ffffff">');
+  colorPicker.insertAdjacentHTML('beforeend', `<div class="picker-extra">
+  <input id="hexcolor" value="#ffffff">
+  <button id="picker"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 256"><path d="M208.496 1.46484C210.449 -0.487773 213.615 -0.487773 215.567 1.46484L254.534 40.4316C256.487 42.3843 256.487 45.5503 254.534 47.5029L215.567 86.4707C213.615 88.4233 213.615 91.5884 215.567 93.541L254.534 132.509C256.487 134.461 256.487 137.627 254.534 139.58L243.19 150.924C241.238 152.876 238.072 152.876 236.119 150.924L210.963 125.769C209.01 123.816 205.845 123.816 203.893 125.769L96.1074 233.552C95.4448 234.214 94.6094 234.678 93.6963 234.889L2.45117 255.945C1.01128 256.277 -0.27929 254.987 0.0527344 253.547L21.1094 162.302C21.3201 161.389 21.7837 160.553 22.4463 159.891L130.23 52.1064C132.183 50.1539 132.183 46.9887 130.23 45.0361L105.074 19.8799C103.122 17.9273 103.122 14.7611 105.074 12.8086L116.419 1.46484C118.372 -0.487773 121.538 -0.487773 123.49 1.46484L162.457 40.4316C164.41 42.3843 167.576 42.3842 169.528 40.4316L208.496 1.46484ZM155.717 70.5225C153.764 68.5698 150.598 68.5698 148.646 70.5225L40.8613 178.307C40.1988 178.969 39.7361 179.805 39.5254 180.718L29.5176 224.082C29.1853 225.522 30.4759 226.813 31.916 226.48L75.2812 216.474C76.1943 216.263 77.0298 215.799 77.6924 215.137L185.477 107.353C187.429 105.4 187.429 102.235 185.477 100.282L155.717 70.5225Z"/></svg></button>
+</div>`);
+  if (typeof EyeDropper!=='function') document.getElementById('picker').style.display = 'none';
 }, 20);
 function showColors() {
   primary.onclick = secondary.onclick = (evt)=>{
@@ -257,6 +262,17 @@ function showColors() {
         // Ignore :3
       }
       edit({ hex8String: HexColorIn.value });
+    };
+    document.getElementById('picker').onclick = async()=>{
+      colorPicker.close();
+      let eyeDropper = new EyeDropper();
+      try {
+        const result = await eyeDropper.open();
+        boxPicker.setColors([result.sRGBHex]);
+        edit({ hex8String: result.sRGBHex });
+      } finally {
+        colorPicker.show()
+      }
     };
   };
   document.getElementById('rotatecolor').onclick = ()=>{
@@ -357,7 +373,6 @@ window.selectLayer = (id)=>{
     last.style.pointerEvents = '';
     primary.oninput = ()=>{};
     last.querySelector('.select')?.classList?.remove?.('select');
-    ExtraTool.innerText = '';
     window.svgactive = null;
   }
   selectedLayer = id;
@@ -365,7 +380,7 @@ window.selectLayer = (id)=>{
   document.getElementById(id).style.pointerEvents = 'all';
   let disable = (ids,tf)=>ids.forEach(id=>document.getElementById(id).disabled=tf);
   if (type==='draw') {
-    if (['select','shapes'].includes(tool)) window.setTool('pencil', document.getElementById('tools').children[0]);
+    if (['select'].includes(tool)) window.setTool('pencil', document.getElementById('tools').children[0]);
     disable(['t-select'], true);
     disable(['t-pencil','t-eraser','t-fill'], false);
     handleActiveCanvas(document.getElementById(id));
